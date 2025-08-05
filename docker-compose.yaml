@@ -1,0 +1,35 @@
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/app
+      - ./chroma_db:/app/chroma_db
+      - shared_data:/app/data
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CHROMA_PERSIST_DIR=/app/chroma_db
+    restart: always
+
+  ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile.ui
+    ports:
+      - "8503:8503"
+    volumes:
+      - ./:/app
+      - shared_data:/app/data
+    environment:
+      - API_URL=http://app:8000
+    depends_on:
+      - app
+    restart: always
+
+volumes:
+  shared_data:
