@@ -4,27 +4,34 @@ import requests
 # Адреса FastAPI бекенду
 API_URL = "http://app:8000" # http://app:8000 # Якщо ви запускаєте Streamlit в Docker, використовуйте ім'я сервісу
 
-st.title("GenAI PDF Agent")
+st.title("Files manager")
 
 # Створюємо дві вкладки: для завантаження PDF та для запитань до агента
-tab1, tab2 = st.tabs(["Upload PDF", "Ask Agent"])
+tab1, tab2 = st.tabs(["Files in the folder", "Ask Agent"])
 
 with tab1:
-    st.header("Upload PDF for indexing")
-    uploaded_file = st.file_uploader("Choose a PDF file", type=["pdf"])
+    st.header("Files in folder")
+    if st.button("Оновити"):
+        st.session_state['refresh_files'] = True
+    if 'refresh_files' not in st.session_state:
+        st.session_state['refresh_files'] = False
 
-    if uploaded_file is not None:
-        # Зберігаємо файл локально, щоб бекенд міг його індексувати
-        with open("data/uploaded.pdf", "wb") as f:
-            f.write(uploaded_file.getbuffer())
-        st.success("File uploaded successfully! Now go to 'Ask Agent' tab.")
-
-        # Відправляємо запит на індексацію файлу на бекенд
-        index_response = requests.post(f"{API_URL}/index_pdf", json={"path": "data/uploaded.pdf"})
-        if index_response.status_code == 200:
-            st.info("PDF indexed, the agent is ready to answer questions!")
-        else:
-            st.error(f"Indexing error: {index_response.text}")
+    if st.session_state['refresh_files'] or True:
+        try:
+            resp = requests.post(f"{API_URL}/get_files")
+            if resp.status_code == 200:
+                files = resp.json().get("files", [])
+                if files:
+                    st.write("Files in 'data':")
+                    for f in files:
+                        st.write(f"- {f['name']} ({f['size']} bytes)")
+                else:
+                    st.write("No files found in 'data' folder.")
+            else:
+                st.error(f"Error fetching file list: {resp.text}")
+        except Exception as e:
+            st.error(f"Failed to fetch files: {e}")
+        st.session_state['refresh_files'] = False
 
 with tab2:
     st.header("Ask your question")
